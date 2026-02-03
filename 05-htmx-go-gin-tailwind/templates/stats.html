@@ -1,0 +1,9 @@
+<div id="stats" hx-get="/stats" hx-trigger="refresh" hx-swap="outerHTML" class="hidden"
+     data-total="{{ .total }}" data-active="{{ .active }}" data-completed="{{ .completed }}">
+</div>
+<script>
+    // 統計情報を更新
+    document.getElementById('count-all').textContent = '({{ .total }})';
+    document.getElementById('count-active').textContent = '({{ .active }})';
+    document.getElementById('count-completed').textContent = '({{ .completed }})';
+</script>

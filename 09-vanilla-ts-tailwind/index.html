@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Todo App - Vanilla TypeScript + Tailwind</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100 py-8 px-4">
+    <div class="max-w-2xl mx-auto">
+      <!-- ヘッダー -->
+      <header class="text-center mb-8">
+        <h1 class="text-4xl font-bold text-gray-800 mb-2">📝 Todo App</h1>
+        <p class="text-gray-600">Vanilla TypeScript + Tailwind CSS</p>
+      </header>
+
+      <!-- メインコンテンツ -->
+      <main class="bg-white rounded-xl shadow-lg p-6">
+        <!-- 入力フォーム -->
+        <form id="todo-form" class="mb-6">
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="todo-input"
+              placeholder="新しいタスクを入力..."
+              class="flex-1 px-4 py-3 border border-gray-300 rounded-lg
+                     focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent
+                     placeholder-gray-400 transition-all"
+            />
+            <button
+              type="submit"
+              class="px-6 py-3 bg-purple-500 text-white font-medium rounded-lg
+                     hover:bg-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2
+                     transition-colors"
+            >
+              追加
+            </button>
+          </div>
+          <p id="error-message" class="mt-2 text-sm text-red-500 hidden"></p>
+        </form>
+
+        <!-- フィルター -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 p-4 bg-gray-100 rounded-lg">
+          <div class="flex gap-2" id="filter-buttons">
+            <button
+              data-filter="all"
+              class="filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-purple-500 text-white"
+            >
+              すべて <span id="count-all" class="ml-2 text-sm opacity-75">(0)</span>
+            </button>
+            <button
+              data-filter="active"
+              class="filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-white text-gray-600 hover:bg-gray-200"
+            >
+              未完了 <span id="count-active" class="ml-2 text-sm opacity-75">(0)</span>
+            </button>
+            <button
+              data-filter="completed"
+              class="filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-white text-gray-600 hover:bg-gray-200"
+            >
+              完了済み <span id="count-completed" class="ml-2 text-sm opacity-75">(0)</span>
+            </button>
+          </div>
+
+          <button
+            id="clear-completed"
+            class="px-4 py-2 text-sm text-red-500 hover:bg-red-50 rounded-lg transition-colors hidden"
+          >
+            完了済みを削除
+          </button>
+        </div>
+
+        <!-- Todoリスト -->
+        <ul id="todo-list" class="space-y-3"></ul>
+
+        <!-- 空メッセージ -->
+        <div id="empty-message" class="text-center py-12 text-gray-400">
+          <p class="text-lg">タスクがありません</p>
+          <p class="text-sm mt-2">新しいタスクを追加してください</p>
+        </div>
+      </main>
+
+      <!-- フッター -->
+      <footer class="text-center mt-6 text-sm text-gray-500">
+        <p>ダブルクリックで編集 | データはlocalStorageに保存されます</p>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

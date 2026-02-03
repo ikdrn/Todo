@@ -1,0 +1,6 @@
+<div id="stats" hx-get="/stats" hx-trigger="refresh" hx-swap="outerHTML" class="hidden"></div>
+<script>
+    document.getElementById('count-all').textContent = '({{ total }})';
+    document.getElementById('count-active').textContent = '({{ active }})';
+    document.getElementById('count-completed').textContent = '({{ completed }})';
+</script>

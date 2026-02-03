@@ -1,0 +1,59 @@
+<li id="todo-{{ todo.id }}"
+    class="group flex items-center gap-3 p-4 bg-white rounded-lg shadow-sm border transition-all hover:shadow-md {% if todo.completed %}bg-gray-50{% endif %}">
+
+    <!-- チェックボックス -->
+    <input type="checkbox"
+           {% if todo.completed %}checked{% endif %}
+           hx-patch="/todos/{{ todo.id }}/toggle"
+           hx-target="#todo-{{ todo.id }}"
+           hx-swap="outerHTML"
+           hx-on::after-request="htmx.trigger('#stats', 'refresh');"
+           class="w-5 h-5 text-emerald-500 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer">
+
+    <!-- タイトル -->
+    <span class="flex-1 cursor-pointer select-none {% if todo.completed %}line-through text-gray-400{% else %}text-gray-700{% endif %}"
+          onclick="startEdit('{{ todo.id }}', '{{ todo.title }}')">
+        {{ todo.title }}
+    </span>
+
+    <!-- アクションボタン -->
+    <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <button onclick="startEdit('{{ todo.id }}', '{{ todo.title }}')"
+                class="px-3 py-1 text-sm text-emerald-500 hover:bg-emerald-50 rounded transition-colors">
+            編集
+        </button>
+        <button hx-delete="/todos/{{ todo.id }}"
+                hx-target="#todo-{{ todo.id }}"
+                hx-swap="outerHTML"
+                hx-on::after-request="htmx.trigger('#stats', 'refresh');"
+                class="px-3 py-1 text-sm text-red-500 hover:bg-red-50 rounded transition-colors">
+            削除
+        </button>
+    </div>
+</li>
+
+<script>
+function startEdit(id, title) {
+    const li = document.getElementById('todo-' + id);
+    if (!li) return;
+
+    li.innerHTML = `
+        <form hx-patch="/todos/${id}"
+              hx-target="#todo-${id}"
+              hx-swap="outerHTML"
+              class="flex-1 flex gap-2">
+            <input type="text"
+                   name="title"
+                   value="${title}"
+                   required
+                   autofocus
+                   class="flex-1 px-2 py-1 border border-emerald-300 rounded focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="submit" class="px-3 py-1 text-sm text-white bg-emerald-500 rounded hover:bg-emerald-600">保存</button>
+            <button type="button" onclick="location.reload()" class="px-3 py-1 text-sm text-gray-500 hover:bg-gray-100 rounded">キャンセル</button>
+        </form>
+    `;
+    htmx.process(li);
+    li.querySelector('input').focus();
+    li.querySelector('input').select();
+}
+</script>

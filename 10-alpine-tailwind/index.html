@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App - Alpine.js + Tailwind CSS</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-cyan-50 to-sky-100 py-8 px-4">
+    <div class="max-w-2xl mx-auto" x-data="todoApp()" x-init="init()">
+        <!-- ヘッダー -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">📝 Todo App</h1>
+            <p class="text-gray-600">Alpine.js + Tailwind CSS</p>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="bg-white rounded-xl shadow-lg p-6">
+            <!-- 入力フォーム -->
+            <form @submit.prevent="addTodo()" class="mb-6">
+                <div class="flex gap-2">
+                    <input
+                        type="text"
+                        x-model="newTitle"
+                        @input="error = ''"
+                        placeholder="新しいタスクを入力..."
+                        class="flex-1 px-4 py-3 border border-gray-300 rounded-lg
+                               focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent
+                               placeholder-gray-400 transition-all"
+                    >
+                    <button
+                        type="submit"
+                        class="px-6 py-3 bg-cyan-500 text-white font-medium rounded-lg
+                               hover:bg-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2
+                               transition-colors"
+                    >
+                        追加
+                    </button>
+                </div>
+                <p x-show="error" x-text="error" class="mt-2 text-sm text-red-500" x-cloak></p>
+            </form>
+
+            <!-- フィルター -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6 p-4 bg-gray-100 rounded-lg">
+                <div class="flex gap-2">
+                    <template x-for="f in filters" :key="f.value">
+                        <button
+                            @click="filter = f.value"
+                            :class="filter === f.value
+                                ? 'bg-cyan-500 text-white'
+                                : 'bg-white text-gray-600 hover:bg-gray-200'"
+                            class="px-4 py-2 rounded-lg font-medium transition-colors"
+                        >
+                            <span x-text="f.label"></span>
+                            <span class="ml-2 text-sm opacity-75" x-text="'(' + getCount(f.value) + ')'"></span>
+                        </button>
+                    </template>
+                </div>
+
+                <button
+                    x-show="stats.completed > 0"
+                    @click="clearCompleted()"
+                    class="px-4 py-2 text-sm text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                    x-cloak
+                >
+                    完了済みを削除
+                </button>
+            </div>
+
+            <!-- Todoリスト -->
+            <ul class="space-y-3">
+                <template x-for="todo in filteredTodos" :key="todo.id">
+                    <li
+                        class="group flex items-center gap-3 p-4 bg-white rounded-lg shadow-sm border
+                               transition-all hover:shadow-md"
+                        :class="{ 'bg-gray-50': todo.completed }"
+                    >
+                        <!-- チェックボックス -->
+                        <input
+                            type="checkbox"
+                            :checked="todo.completed"
+                            @change="toggleTodo(todo.id)"
+                            class="w-5 h-5 text-cyan-500 rounded border-gray-300 focus:ring-cyan-500 cursor-pointer"
+                        >
+
+                        <!-- タイトル（編集モード / 表示モード） -->
+                        <template x-if="editingId === todo.id">
+                            <form @submit.prevent="saveEdit(todo.id)" class="flex-1 flex gap-2">
+                                <input
+                                    type="text"
+                                    x-model="editTitle"
+                                    @keydown.escape="cancelEdit()"
+                                    x-ref="editInput"
+                                    class="flex-1 px-2 py-1 border border-cyan-300 rounded
+                                           focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                                >
+                                <button type="submit" class="px-3 py-1 text-sm text-white bg-cyan-500 rounded hover:bg-cyan-600">保存</button>
+                                <button type="button" @click="cancelEdit()" class="px-3 py-1 text-sm text-gray-500 hover:bg-gray-100 rounded">キャンセル</button>
+                            </form>
+                        </template>
+                        <template x-if="editingId !== todo.id">
+                            <span
+                                @dblclick="startEdit(todo)"
+                                class="flex-1 cursor-pointer select-none"
+                                :class="todo.completed ? 'line-through text-gray-400' : 'text-gray-700'"
+                                x-text="todo.title"
+                            ></span>
+                        </template>
+
+                        <!-- アクションボタン -->
+                        <div x-show="editingId !== todo.id" class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                                @click="startEdit(todo)"
+                                class="px-3 py-1 text-sm text-cyan-500 hover:bg-cyan-50 rounded transition-colors"
+                            >
+                                編集
+                            </button>
+                            <button
+                                @click="deleteTodo(todo.id)"
+                                class="px-3 py-1 text-sm text-red-500 hover:bg-red-50 rounded transition-colors"
+                            >
+                                削除
+                            </button>
+                        </div>
+                    </li>
+                </template>
+            </ul>
+
+            <!-- 空メッセージ -->
+            <div x-show="filteredTodos.length === 0" class="text-center py-12 text-gray-400" x-cloak>
+                <p class="text-lg">タスクがありません</p>
+                <p class="text-sm mt-2">新しいタスクを追加してください</p>
+            </div>
+        </main>
+
+        <!-- フッター -->
+        <footer class="text-center mt-6 text-sm text-gray-500">
+            <p>ダブルクリックで編集 | データはlocalStorageに保存されます</p>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * Todo App - Alpine.js + Tailwind CSS
+         * データはlocalStorageに保存
+         */
+        function todoApp() {
+            return {
+                todos: [],
+                newTitle: '',
+                error: '',
+                filter: 'all',
+                editingId: null,
+                editTitle: '',
+
+                filters: [
+                    { value: 'all', label: 'すべて' },
+                    { value: 'active', label: '未完了' },
+                    { value: 'completed', label: '完了済み' },
+                ],
+
+                // 初期化
+                init() {
+                    this.loadTodos();
+                },
+
+                // localStorageから読み込み
+                loadTodos() {
+                    try {
+                        const stored = localStorage.getItem('alpine-todos');
+                        this.todos = stored ? JSON.parse(stored) : [];
+                    } catch (error) {
+                        console.error('localStorage読み込みエラー:', error);
+                        this.todos = [];
+                    }
+                },
+
+                // localStorageに保存
+                saveTodos() {
+                    try {
+                        localStorage.setItem('alpine-todos', JSON.stringify(this.todos));
+                    } catch (error) {
+                        console.error('localStorage保存エラー:', error);
+                    }
+                },
+
+                // フィルタリングされたTodos
+                get filteredTodos() {
+                    switch (this.filter) {
+                        case 'active':
+                            return this.todos.filter(t => !t.completed);
+                        case 'completed':
+                            return this.todos.filter(t => t.completed);
+                        default:
+                            return this.todos;
+                    }
+                },
+
+                // 統計情報
+                get stats() {
+                    return {
+                        total: this.todos.length,
+                        active: this.todos.filter(t => !t.completed).length,
+                        completed: this.todos.filter(t => t.completed).length,
+                    };
+                },
+
+                // カウント取得
+                getCount(filter) {
+                    switch (filter) {
+                        case 'all': return this.stats.total;
+                        case 'active': return this.stats.active;
+                        case 'completed': return this.stats.completed;
+                    }
+                },
+
+                // Todo追加
+                addTodo() {
+                    const title = this.newTitle.trim();
+                    if (!title) {
+                        this.error = 'タスク名を入力してください';
+                        return;
+                    }
+
+                    this.todos.push({
+                        id: crypto.randomUUID(),
+                        title,
+                        completed: false,
+                        createdAt: Date.now(),
+                    });
+
+                    this.newTitle = '';
+                    this.error = '';
+                    this.saveTodos();
+                },
+
+                // Todo削除
+                deleteTodo(id) {
+                    this.todos = this.todos.filter(t => t.id !== id);
+                    this.saveTodos();
+                },
+
+                // 完了トグル
+                toggleTodo(id) {
+                    const todo = this.todos.find(t => t.id === id);
+                    if (todo) {
+                        todo.completed = !todo.completed;
+                        this.saveTodos();
+                    }
+                },
+
+                // 編集開始
+                startEdit(todo) {
+                    this.editingId = todo.id;
+                    this.editTitle = todo.title;
+                    this.$nextTick(() => {
+                        const input = document.querySelector('[x-ref="editInput"]');
+                        if (input) {
+                            input.focus();
+                            input.select();
+                        }
+                    });
+                },
+
+                // 編集保存
+                saveEdit(id) {
+                    const title = this.editTitle.trim();
+                    if (!title) return;
+
+                    const todo = this.todos.find(t => t.id === id);
+                    if (todo) {
+                        todo.title = title;
+                        this.saveTodos();
+                    }
+                    this.editingId = null;
+                    this.editTitle = '';
+                },
+
+                // 編集キャンセル
+                cancelEdit() {
+                    this.editingId = null;
+                    this.editTitle = '';
+                },
+
+                // 完了済みを削除
+                clearCompleted() {
+                    if (confirm('完了済みのタスクを全て削除しますか？')) {
+                        this.todos = this.todos.filter(t => !t.completed);
+                        this.saveTodos();
+                    }
+                },
+            };
+        }
+    </script>
+</body>
+</html>

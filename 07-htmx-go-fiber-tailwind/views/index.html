@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App - Go Fiber + htmx + Tailwind</title>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 to-teal-100 py-8 px-4">
+    <div class="max-w-2xl mx-auto">
+        <!-- ヘッダー -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">📝 Todo App</h1>
+            <p class="text-gray-600">Go (Fiber) + htmx + html/template + Tailwind CSS</p>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="bg-white rounded-xl shadow-lg p-6">
+            <!-- 入力フォーム -->
+            <form hx-post="/todos"
+                  hx-target="#todo-list"
+                  hx-swap="beforeend"
+                  hx-on::after-request="if(event.detail.successful) { this.reset(); htmx.trigger('#stats', 'refresh'); document.getElementById('empty-message').style.display='none'; }"
+                  class="mb-6">
+                <div class="flex gap-2">
+                    <input type="text"
+                           name="title"
+                           placeholder="新しいタスクを入力..."
+                           required
+                           class="flex-1 px-4 py-3 border border-gray-300 rounded-lg
+                                  focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent
+                                  placeholder-gray-400 transition-all">
+                    <button type="submit"
+                            class="px-6 py-3 bg-teal-500 text-white font-medium rounded-lg
+                                   hover:bg-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2
+                                   transition-colors">
+                        追加
+                    </button>
+                </div>
+            </form>
+
+            <!-- フィルター -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6 p-4 bg-gray-100 rounded-lg">
+                <div class="flex gap-2" id="filter-buttons">
+                    <button hx-get="/todos?filter=all"
+                            hx-target="#todo-list"
+                            hx-swap="innerHTML"
+                            onclick="updateFilterButtons('all')"
+                            class="px-4 py-2 rounded-lg font-medium transition-colors filter-btn {{if eq .Filter "all"}}bg-teal-500 text-white{{else}}bg-white text-gray-600 hover:bg-gray-200{{end}}"
+                            data-filter="all">
+                        すべて
+                        <span class="ml-2 text-sm opacity-75" id="count-all">({{.Total}})</span>
+                    </button>
+                    <button hx-get="/todos?filter=active"
+                            hx-target="#todo-list"
+                            hx-swap="innerHTML"
+                            onclick="updateFilterButtons('active')"
+                            class="px-4 py-2 rounded-lg font-medium transition-colors filter-btn {{if eq .Filter "active"}}bg-teal-500 text-white{{else}}bg-white text-gray-600 hover:bg-gray-200{{end}}"
+                            data-filter="active">
+                        未完了
+                        <span class="ml-2 text-sm opacity-75" id="count-active">({{.Active}})</span>
+                    </button>
+                    <button hx-get="/todos?filter=completed"
+                            hx-target="#todo-list"
+                            hx-swap="innerHTML"
+                            onclick="updateFilterButtons('completed')"
+                            class="px-4 py-2 rounded-lg font-medium transition-colors filter-btn {{if eq .Filter "completed"}}bg-teal-500 text-white{{else}}bg-white text-gray-600 hover:bg-gray-200{{end}}"
+                            data-filter="completed">
+                        完了済み
+                        <span class="ml-2 text-sm opacity-75" id="count-completed">({{.Completed}})</span>
+                    </button>
+                </div>
+
+                {{if gt .Completed 0}}
+                <button hx-delete="/todos/completed"
+                        hx-target="#todo-list"
+                        hx-swap="innerHTML"
+                        hx-confirm="完了済みのタスクを全て削除しますか？"
+                        hx-on::after-request="htmx.trigger('#stats', 'refresh');"
+                        class="px-4 py-2 text-sm text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                    完了済みを削除
+                </button>
+                {{end}}
+            </div>
+
+            <!-- 統計 -->
+            <div id="stats" hx-get="/stats" hx-trigger="refresh" hx-swap="outerHTML" class="hidden"></div>
+
+            <!-- Todoリスト -->
+            <ul id="todo-list" class="space-y-3">
+                {{range .Todos}}
+                {{template "partials/todo_item" dict "Todo" .}}
+                {{end}}
+            </ul>
+
+            <div id="empty-message" class="text-center py-12 text-gray-400" {{if gt (len .Todos) 0}}style="display:none"{{end}}>
+                <p class="text-lg">タスクがありません</p>
+                <p class="text-sm mt-2">新しいタスクを追加してください</p>
+            </div>
+        </main>
+
+        <!-- フッター -->
+        <footer class="text-center mt-6 text-sm text-gray-500">
+            <p>データはサーバーのメモリに保存されます（再起動で消去）</p>
+        </footer>
+    </div>
+
+    <script>
+        function updateFilterButtons(activeFilter) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === activeFilter) {
+                    btn.className = 'px-4 py-2 rounded-lg font-medium transition-colors filter-btn bg-teal-500 text-white';
+                } else {
+                    btn.className = 'px-4 py-2 rounded-lg font-medium transition-colors filter-btn bg-white text-gray-600 hover:bg-gray-200';
+                }
+            });
+        }
+
+        document.body.addEventListener('htmx:afterSwap', function(evt) {
+            const todoList = document.getElementById('todo-list');
+            const emptyMsg = document.getElementById('empty-message');
+            if (todoList && emptyMsg) {
+                emptyMsg.style.display = todoList.children.length === 0 ? 'block' : 'none';
+            }
+        });
+    </script>
+</body>
+</html>
